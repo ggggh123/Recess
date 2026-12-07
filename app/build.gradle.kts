@@ -46,8 +46,8 @@ android {
         applicationId = "com.example.personal_studio"
         minSdk = 30
         targetSdk = 35
-        versionCode = 130
-        versionName = "1.3.0"
+        versionCode = 132
+        versionName = "1.3.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
