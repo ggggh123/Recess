@@ -208,7 +208,8 @@ class TimelineViewModel @Inject constructor(
 
     fun onShiftDay(delta: Long) = selectDay(currentDay().plusDays(delta), TodayView.DAY)
 
-    fun onShiftWeek(delta: Long) = selectDay(currentDay().plusWeeks(delta), TodayView.WEEK)
+    /** 上一周 / 下一周：保持当前的日或周视图；日视图选中那一周的同一个星期几。 */
+    fun onShiftWeek(delta: Long) = selectDay(currentDay().plusWeeks(delta), selection.value.view)
 
     fun onToday() = selectDay(clock.now().toDate(), selection.value.view)
 

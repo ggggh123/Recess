@@ -154,12 +154,20 @@ class TimelineViewModelTest {
         assertEquals(tomorrow, vm.uiState.value.selectedDay)
     }
 
-    @Test fun `week shift moves by seven days and shows the grid`() = runTest {
+    @Test fun `week shift moves by seven days and keeps the day or week view`() = runTest {
         val vm = newVm(FakeTimelineRepository(), FixedClock(at(10)))
+        // 日视图：换到下一周的同一个星期几，仍然是日视图
         vm.onShiftWeek(1)
-        val s = vm.uiState.value
+        var s = vm.uiState.value
         assertEquals(today.plusWeeks(1), s.selectedDay)
-        assertEquals(TodayView.WEEK, s.view)
+        assertEquals(TodayView.DAY, s.view)
         assertEquals(today.plusWeeks(1), s.weekStart) // today is a Monday
+        // 周视图：换周后仍是周视图
+        vm.onView(TodayView.WEEK)
+        vm.onShiftWeek(-2)
+        s = vm.uiState.value
+        assertEquals(today.minusWeeks(1), s.selectedDay)
+        assertEquals(TodayView.WEEK, s.view)
+        assertEquals(today.minusWeeks(1), s.weekStart)
     }
 }

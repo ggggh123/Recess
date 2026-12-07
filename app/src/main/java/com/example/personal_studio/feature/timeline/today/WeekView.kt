@@ -62,36 +62,15 @@ fun WeekView(
     zone: ZoneId,
     periods: List<TimetablePeriod>,
     items: List<TimelineItem>,
-    onPrevWeek: () -> Unit,
-    onNextWeek: () -> Unit,
-    onThisWeek: () -> Unit,
     onOpen: (TimelineItem, Rect?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Tg.colors
     val sunday = weekStart.plusDays(6)
     val isThisWeek = !today.isBefore(weekStart) && !today.isAfter(sunday)
-    val range = "${weekStart.monthValue}.${"%02d".format(weekStart.dayOfMonth)} – ${sunday.monthValue}.${"%02d".format(sunday.dayOfMonth)}" +
-        if (isThisWeek) " · 本周" else " · 回到本周"
     val grid = remember(periods) { PeriodGrid(periods) }
 
-    Column(modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 28.dp)) {
-        Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-            ChevronButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "上一周", onPrevWeek)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Text(
-                    range,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize),
-                    color = c.textSecondary,
-                    modifier = Modifier
-                        .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable(enabled = !isThisWeek, onClickLabel = "回到本周", onClick = onThisWeek)
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                )
-            }
-            ChevronButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "下一周", onNextWeek)
-        }
+    Column(modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 28.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().height(HEAD + ROW * grid.count + 4.dp)) {
             val colW = (maxWidth - LABELS) / 7
             val todayCol = if (isThisWeek) (today.toEpochDay() - weekStart.toEpochDay()).toInt() else -1
@@ -201,6 +180,41 @@ private fun Block(item: TimelineItem, height: Dp, modifier: Modifier, onOpen: (T
                 modifier = Modifier.padding(top = 2.dp),
             )
         }
+    }
+}
+
+/**
+ * 换周：“‹ 11.24 – 11.30 · 本周 ›”。放在日期条上方，日视图和周视图共用；不在本周时点中间回到本周。
+ */
+@Composable
+fun WeekNav(
+    weekStart: LocalDate,
+    today: LocalDate,
+    onPrevWeek: () -> Unit,
+    onNextWeek: () -> Unit,
+    onThisWeek: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Tg.colors
+    val sunday = weekStart.plusDays(6)
+    val isThisWeek = !today.isBefore(weekStart) && !today.isAfter(sunday)
+    val range = "${weekStart.monthValue}.${"%02d".format(weekStart.dayOfMonth)} – ${sunday.monthValue}.${"%02d".format(sunday.dayOfMonth)}" +
+        if (isThisWeek) " · 本周" else " · 回到本周"
+    Row(modifier.fillMaxWidth().padding(horizontal = 12.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+        ChevronButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, "上一周", onPrevWeek)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text(
+                range,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = MaterialTheme.typography.labelLarge.fontSize),
+                color = c.textSecondary,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(enabled = !isThisWeek, onClickLabel = "回到本周", onClick = onThisWeek)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            )
+        }
+        ChevronButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, "下一周", onNextWeek)
     }
 }
 

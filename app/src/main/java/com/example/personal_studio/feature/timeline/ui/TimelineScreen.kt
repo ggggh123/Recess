@@ -70,6 +70,7 @@ import com.example.personal_studio.feature.timeline.today.NextItemCard
 import com.example.personal_studio.feature.timeline.today.Taglines
 import com.example.personal_studio.feature.timeline.today.TodayHeader
 import com.example.personal_studio.feature.timeline.today.TodayText
+import com.example.personal_studio.feature.timeline.today.WeekNav
 import com.example.personal_studio.feature.timeline.today.WeekView
 import com.example.personal_studio.feature.timeline.today.buildDayRows
 import com.example.personal_studio.feature.timeline.today.enterUp
@@ -170,14 +171,23 @@ fun TimelineScreen(
                 },
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp).enterUp(play, 180),
             )
-            DayStrip(
+            WeekNav(
                 weekStart = ui.weekStart,
-                selected = ui.selectedDay,
                 today = ui.today,
-                counts = remember(ui.weekItems) { countsByDay(ui.weekItems, zone) },
-                onSelect = vm::onSelectDay,
-                modifier = Modifier.padding(top = 18.dp).enterUp(play, 240),
+                onPrevWeek = { vm.onShiftWeek(-1) },
+                onNextWeek = { vm.onShiftWeek(1) },
+                onThisWeek = vm::onToday,
+                modifier = Modifier.padding(top = 10.dp).enterUp(play, 240),
             )
+            SwipeableWeek(onShift = vm::onShiftWeek, modifier = Modifier.enterUp(play, 240)) {
+                DayStrip(
+                    weekStart = ui.weekStart,
+                    selected = ui.selectedDay,
+                    today = ui.today,
+                    counts = remember(ui.weekItems) { countsByDay(ui.weekItems, zone) },
+                    onSelect = vm::onSelectDay,
+                )
+            }
             SectionHeader(ui, onView = vm::onView, onToday = vm::onToday)
             AnimatedContent(
                 targetState = ui.view,
@@ -198,9 +208,6 @@ fun TimelineScreen(
                         zone = zone,
                         periods = ui.periods,
                         items = ui.weekItems,
-                        onPrevWeek = { vm.onShiftWeek(-1) },
-                        onNextWeek = { vm.onShiftWeek(1) },
-                        onThisWeek = vm::onToday,
                         onOpen = open,
                     )
                 }
@@ -280,6 +287,33 @@ private fun SectionHeader(ui: TimelineUiState, onView: (TodayView) -> Unit, onTo
             width = 108.dp,
         )
     }
+}
+
+/** 日期条左右滑动换周：跟手移动，超过 60 dp 换到上一周或下一周，日视图和周视图都适用。 */
+@Composable
+private fun SwipeableWeek(onShift: (Long) -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val threshold = with(LocalDensity.current) { 60.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    val drag = remember { Animatable(0f) }
+    Box(
+        modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragEnd = {
+                        val dx = drag.value
+                        if (abs(dx) > threshold) onShift(if (dx < 0) 1 else -1)
+                        scope.launch { drag.animateTo(0f, TgMotion.fast()) }
+                    },
+                    onDragCancel = { scope.launch { drag.animateTo(0f, TgMotion.fast()) } },
+                    onHorizontalDrag = { change, amount ->
+                        change.consume()
+                        scope.launch { drag.snapTo(drag.value + amount * 0.5f) }
+                    },
+                )
+            }
+            .graphicsLayer { translationX = drag.value },
+    ) { content() }
 }
 
 /** The day's timeline; a sideways drag follows the finger and past 60 dp turns the day. */
