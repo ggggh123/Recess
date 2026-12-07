@@ -37,6 +37,7 @@ import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.QueryStats
+import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Check
@@ -121,11 +122,20 @@ fun SettingsScreen(
                 TgSettingRow(
                     "学期第一周", icon = Icons.Outlined.CalendarMonth, first = true,
                     summary = st.semesterStart?.let { start ->
-                        semesterWeek(start, today)?.let { "现在是第 $it 周" } ?: if (today < start) "学期还没开始" else "本学期已结束"
+                        val week = semesterWeek(start, today)?.let { "现在是第 $it 周" } ?: if (today < start) "学期还没开始" else "本学期已结束"
+                        if (st.semesterManual) "$week · 手动设置，同步课表不会改" else week
                     } ?: "导入课表时会自动设置",
                     onClick = { pickStart = true },
                     trailing = { TgRowValue(st.semesterStart?.let { "${it.monthValue} 月 ${it.dayOfMonth} 日" } ?: "未设置") },
                 )
+                val school = st.schoolSemesterStart
+                if (st.semesterManual && school != null && school != st.semesterStart) {
+                    TgSettingRow(
+                        "改回教务的日期", icon = Icons.Outlined.Restore,
+                        summary = "学校教务给的第一周是 ${school.monthValue} 月 ${school.dayOfMonth} 日，下次同步课表时按它排课",
+                        onClick = vm::useSchoolSemesterStart,
+                    )
+                }
                 TgSettingRow(
                     "作息表", icon = Icons.Outlined.Schedule, summary = "每节课的上下课时间",
                     onClick = { onNavigate(NavRoutes.SETTINGS_TIMETABLE) },

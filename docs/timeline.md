@@ -22,7 +22,7 @@
 
 [`SemesterTimeMapper`](../app/src/main/java/com/example/personal_studio/core/util/SemesterTimeMapper.kt) 将“学期第一周周一 + 周次 + 星期 + 节次表”转成实际时间。默认 [13 节作息表](../app/src/main/java/com/example/personal_studio/core/util/DefaultTimetable.kt)可在设置中调整。
 
-课表导入请求 `cxzkbrq.do` 时带 `ZC=1`，取 `XQ=1` 的 `RQ` 作为第一周周一；[`ResolveSemesterAnchorUseCase`](../app/src/main/java/com/example/personal_studio/domain/bitimport/ResolveSemesterAnchorUseCase.kt) 每次都会保存该日期，覆盖旧锚点和手工设定。此步骤发生在预览确认之前，所以取消导入不会回滚锚点。
+课表导入请求 `cxzkbrq.do` 时带 `ZC=1`，取 `XQ=1` 的 `RQ` 作为第一周周一；[`ResolveSemesterAnchorUseCase`](../app/src/main/java/com/example/personal_studio/domain/bitimport/ResolveSemesterAnchorUseCase.kt) 把该日期和学期代码交给 [`SemesterPreferences.applySchoolStart`](../app/src/main/java/com/example/personal_studio/data/local/datastore/SemesterPreferences.kt)：没有手工设定时用学校的日期；用户手工设过第一周（设置页或第一次添加课程时），而且同步的还是上次同步的同一学期，就保留手工日期，换了学期才改用学校的。从没同步过时，手工日期和学校日期相差不超过 6 周算同一学期。学校日期总会记下，设置页可以“改回教务的日期”。课程按实际使用的锚点展开。此步骤发生在预览确认之前，所以取消导入不会回滚锚点。
 
 周课表在“今日”页的周视图中显示，按日期读取日程，不依赖学期锚点；锚点只用于显示教学周。没有锚点时，手动添加课程会先请用户选择第一周周一。作息表修改会重算未来课程时间并重排受影响提醒；仍被未来课程引用的末尾节次不能直接删除。
 
@@ -34,7 +34,7 @@
 
 | 来源 | 当前策略 | 对本地修改的影响 |
 | --- | --- | --- |
-| 课表 | 确认后删除锚点起 25 周范围内的 `IMPORTED_PORTAL`，再写入新展开行 | 保留手动行；重新导入会覆盖该范围内对导入课程的本地修改，并重新分配系列 |
+| 课表 | 确认后删除 `IMPORTED_PORTAL` 行，范围从实际锚点和学校锚点中较早的一个起、到较晚的一个后 25 周，再写入新展开行（两者不同说明用户手工设过第一周，之前的导入可能按另一个日期排过） | 保留手动行；重新导入会覆盖该范围内对导入课程的本地修改，并重新分配系列 |
 | 乐学 DDL | 按 UID 更新／插入，删除本次订阅结果中消失的 UID | 保留匹配条目的 `isDone/doneAt`；截止变更静默更新 |
 | 新乐学 DDL | 同上，只处理 `IMPORTED_ECLASS` 行；本次没同步上则不动 | 同上；平台显示“刚提交”时自动标为完成，用户取消后不再自动勾选 |
 | 考试 | 按“学期、课程、开始时间”构成的 UID 更新／插入，删除消失项 | UID 相同则保留完成状态；考试时间改变会成为新 UID |

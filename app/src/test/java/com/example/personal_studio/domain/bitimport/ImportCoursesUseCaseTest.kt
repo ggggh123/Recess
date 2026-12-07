@@ -74,7 +74,8 @@ class ImportCoursesUseCaseTest {
             coEvery { jwapp.getSchedule(any()) } returns schedResp
         }
         val anchor = mockk<ResolveSemesterAnchorUseCase> {
-            coEvery { this@mockk.invoke(any()) } returns java.time.LocalDate.of(2026, 2, 23)
+            coEvery { this@mockk.invoke(any(), any()) } returns
+                SemesterAnchor(java.time.LocalDate.of(2026, 2, 23), java.time.LocalDate.of(2026, 2, 23))
         }
         val useCase = ImportCoursesUseCase(
             apiClient = apiClient,

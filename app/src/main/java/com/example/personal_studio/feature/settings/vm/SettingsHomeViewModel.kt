@@ -25,6 +25,10 @@ import javax.inject.Inject
 /** What the settings rows show as their current value. */
 data class SettingsHomeState(
     val semesterStart: LocalDate? = null,
+    /** 学期第一周是用户手动设的（同一学期同步不会改它）。 */
+    val semesterManual: Boolean = false,
+    /** 最近一次同步时学校教务给的第一周；没同步过为 null。 */
+    val schoolSemesterStart: LocalDate? = null,
     val periodCount: Int = 0,
     val courseCount: Int = 0,
     val modelName: String = "",
@@ -47,13 +51,15 @@ class SettingsHomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), credPrefs.observeAll().value?.username?.let(::maskAccount))
 
     val state: StateFlow<SettingsHomeState> = combine(
-        semester.startDate,
+        semester.start,
         timetable.periods,
         timeline.observeCourseSeriesList(),
         userPrefs.activeEndpoint(),
     ) { start, periods, series, endpoint ->
         SettingsHomeState(
-            semesterStart = start,
+            semesterStart = start?.date,
+            semesterManual = start?.manual == true,
+            schoolSemesterStart = start?.schoolDate,
             periodCount = periods.size,
             courseCount = series.size,
             modelName = (if (endpoint.custom) null else CuratedModels.displayFor(endpoint.model))
@@ -68,5 +74,10 @@ class SettingsHomeViewModel @Inject constructor(
     /** Stores the Monday of the picked date's week, as course weeks count from a Monday. */
     fun setSemesterStart(picked: LocalDate) {
         viewModelScope.launch { semester.setStartDate(SemesterTimeMapper.normalizeSemesterStart(picked)) }
+    }
+
+    /** 不再用手动设的第一周，改回学校教务给的日期。 */
+    fun useSchoolSemesterStart() {
+        viewModelScope.launch { semester.useSchoolDate() }
     }
 }

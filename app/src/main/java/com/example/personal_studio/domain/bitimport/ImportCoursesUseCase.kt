@@ -41,7 +41,7 @@ class ImportCoursesUseCase @Inject constructor(
         val items: List<com.example.personal_studio.data.local.db.entity.TimelineItemEntity>,
         val term: com.example.personal_studio.data.network.bit.dto.TermDto,
         val termCode: String,
-        val anchor: java.time.LocalDate,
+        val anchor: SemesterAnchor,
         val countToReplace: Int,
     )
 
@@ -113,7 +113,7 @@ class ImportCoursesUseCase @Inject constructor(
                 emit(ImportStep.Failed(ImportError.ParseFail("week-and-date empty body")))
                 return null
             }
-            val resolvedAnchor = anchor.invoke(weekDate.data)
+            val resolvedAnchor = anchor.invoke(weekDate.data, pickedTermCode)
 
             emit(ImportStep.FetchingSchedule(pickedTermCode))
             val scheduleResp = apiClient.jwapp.getSchedule(pickedTermCode)
@@ -129,8 +129,8 @@ class ImportCoursesUseCase @Inject constructor(
             val items = rows.flatMap { mapper.invoke(it, baseSeries, kchToSeries) }
             val zone = ZoneId.systemDefault()
             val countToReplace = run {
-                val start = resolvedAnchor.atStartOfDay(zone).toInstant().toEpochMilli()
-                val end = resolvedAnchor.plusWeeks(25).atStartOfDay(zone).toInstant().toEpochMilli()
+                val start = resolvedAnchor.windowStart.atStartOfDay(zone).toInstant().toEpochMilli()
+                val end = resolvedAnchor.windowEnd.atStartOfDay(zone).toInstant().toEpochMilli()
                 timelineDao.countImportedInRange(start, end)
             }
 

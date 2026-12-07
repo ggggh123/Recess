@@ -25,7 +25,7 @@ class ReplaceImportedCoursesUseCaseTest {
         val zone = ZoneId.of("Asia/Shanghai")
         val newItems = listOf(stubItem(1L))
 
-        val deleted = useCase.invoke(anchor, zone, newItems)
+        val deleted = useCase.invoke(SemesterAnchor(anchor, anchor), zone, newItems)
 
         assertEquals(17, deleted)
         val expectedStart = anchor.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -33,6 +33,23 @@ class ReplaceImportedCoursesUseCaseTest {
         coVerify(exactly = 1) { dao.deleteImportedInRange(expectedStart, expectedEnd) }
         coVerify(exactly = 1) { dao.insertAll(newItems) }
         io.mockk.verify(exactly = 1) { resched.invoke() }
+    }
+
+    @Test fun `a manual week 1 later than the school's clears from the school's date`() = runBlocking {
+        val dao = mockk<TimelineDao>(relaxed = true)
+        val useCase = ReplaceImportedCoursesUseCase(dao, mockk(relaxed = true))
+        val zone = ZoneId.of("Asia/Shanghai")
+        val school = LocalDate.of(2026, 9, 7)
+        val manual = LocalDate.of(2026, 9, 14)
+
+        useCase.invoke(SemesterAnchor(manual, school), zone, emptyList())
+
+        coVerify(exactly = 1) {
+            dao.deleteImportedInRange(
+                school.atStartOfDay(zone).toInstant().toEpochMilli(),
+                manual.plusWeeks(25).atStartOfDay(zone).toInstant().toEpochMilli(),
+            )
+        }
     }
 
     private fun stubItem(id: Long) = TimelineItemEntity(

@@ -32,7 +32,10 @@ class SettingsHomeViewModelTest {
     private val logout = mockk<LogoutUseCase>(relaxed = true)
 
     private fun vm() = SettingsHomeViewModel(
-        semester = mockk(relaxed = true) { every { startDate } returns flowOf(null) },
+        semester = mockk(relaxed = true) {
+            every { startDate } returns flowOf(null)
+            every { start } returns flowOf(null)
+        },
         timetable = mockk(relaxed = true) { every { periods } returns flowOf(emptyList()) },
         timeline = mockk(relaxed = true) { every { observeCourseSeriesList() } returns flowOf(emptyList()) },
         userPrefs = FakeUserPreferencesRepository(),
